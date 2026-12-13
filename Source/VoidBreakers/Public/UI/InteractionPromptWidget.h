@@ -7,6 +7,8 @@
 #include "InteractionPromptWidget.generated.h"
 
 class UTextBlock;
+class UImage;
+class UItemDataAsset;
 
 UCLASS()
 class VOIDBREAKERS_API UInteractionPromptWidget : public UUserWidget
@@ -17,7 +19,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Interaction")
 	void SetPromptText(const FText& NewText);
 
+	void SetPickupDetails(const UItemDataAsset* Item, int32 Quantity);
+
 protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> PromptText;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> ItemName;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> ItemQuantity;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UImage> ItemIcon;
 };

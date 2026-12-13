@@ -5,7 +5,6 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/BoxComponent.h"
 #include "Systems/Items/PickupComponent.h"
-#include "Systems/Items/ItemDataAsset.h"
 #include  "Components/WidgetComponent.h"
 #include "UI/InteractionPromptWidget.h"
 
@@ -45,15 +44,15 @@ void ABasePickupItem::ShowInteractionPrompt()
 	}
 
 	const UPickupComponent* PickupComponent = GetPickup();
-	const FText ItemName = PickupComponent && PickupComponent->Item ? PickupComponent->Item->ItemName : FText::GetEmpty();
-
-	const FText PromptText = ItemName.IsEmpty() 
-		? NSLOCTEXT("Pickup", "PickupPromptWithoutItem", "Press E to pick up") 
-		: FText::Format(NSLOCTEXT("Pickup", "PickupPromptWithItem", "Press F to pick up {0}"), ItemName);
-
-	if (UInteractionPromptWidget* PormptWidget = Cast<UInteractionPromptWidget>(InteractionWidget->GetUserWidgetObject()))
+	if (UInteractionPromptWidget* PromptWidget = Cast<UInteractionPromptWidget>(InteractionWidget->GetUserWidgetObject()))
 	{
-		PormptWidget->SetPromptText(PromptText);
+		PromptWidget->SetPromptText(NSLOCTEXT("Pickup", "PickupPromptWithoutItem", "Press F to pick up"));
+		PromptWidget->SetPickupDetails(PickupComponent ? PickupComponent->Item.Get() : nullptr,
+			PickupComponent ? PickupComponent->Quantity : 0);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Pickup %s has no valid interaction prompt widget."), *GetName());
 	}
 
 	InteractionWidget->SetVisibility(true);

@@ -4,6 +4,7 @@
 #include "Character/Player/BasePlayerCharacter.h"
 #include "Engine/LocalPlayer.h"
 #include "Camera/CameraComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -29,11 +30,6 @@ ABasePlayerCharacter::ABasePlayerCharacter()
 
 	InventoryWidget = nullptr;
 	bIsInventoryOpen = false;
-}
-
-void ABasePlayerCharacter::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
 }
 
 void ABasePlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -71,7 +67,7 @@ void ABasePlayerCharacter::DoMove(float Right, float Forward)
 
 void ABasePlayerCharacter::DoLook(float Yaw, float Pitch)
 {
-	if (GetController())
+	if (GetController() && !bIsInventoryOpen)
 	{
 		AddControllerYawInput(Yaw);
 		AddControllerPitchInput(Pitch);
@@ -108,9 +104,13 @@ void ABasePlayerCharacter::ToggleInventory()
 
 void ABasePlayerCharacter::Interact()
 {
-	if (CurrentInteractionTarget)
+	if (IsValid(CurrentInteractionTarget))
 	{
 		CurrentInteractionTarget->GetPickup()->TryPickup(this);
+		if (IsValid(CurrentInteractionTarget))
+		{
+			CurrentInteractionTarget->ShowInteractionPrompt();
+		}
 	}
 }
 
@@ -201,14 +201,39 @@ void ABasePlayerCharacter::OpenInventory()
 {
 	if (bIsInventoryOpen || !InventoryWidgetClass) return;
 
+	APlayerController* PlayerController = Cast<APlayerController>(GetController());
+	if (!PlayerController || !PlayerController->IsLocalController())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Cannot open inventory without a local player controller."));
+		return;
+	}
+
 	if (!InventoryWidget)
 	{
-		InventoryWidget = CreateWidget<UUserWidget>(GetWorld(), InventoryWidgetClass);
+		InventoryWidget = CreateWidget<UUserWidget>(PlayerController, InventoryWidgetClass);
 	}
 	
 	if (!InventoryWidget) return;
 
 	InventoryWidget->AddToViewport();
+
+	FInputModeGameAndUI InputMode;
+	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+	InputMode.SetHideCursorDuringCapture(false);
+	PlayerController->SetInputMode(InputMode);
+	PlayerController->SetShowMouseCursor(true);
+
+	int32 ViewportWidth = 0;
+	int32 ViewportHeight = 0;
+	PlayerController->GetViewportSize(ViewportWidth, ViewportHeight);
+	if (ViewportWidth > 0 && ViewportHeight > 0)
+	{
+		PlayerController->SetMouseLocation(ViewportWidth / 2, ViewportHeight / 2);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Cannot center the inventory cursor without a valid viewport size."));
+	}
 
 	bIsInventoryOpen = true;
 }
@@ -218,6 +243,16 @@ void ABasePlayerCharacter::CloseInventory()
 	if (!bIsInventoryOpen || !InventoryWidget) return;
 
 	InventoryWidget->RemoveFromParent();
+
+	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
+	{
+		PlayerController->SetShowMouseCursor(false);
+		PlayerController->SetInputMode(FInputModeGameOnly());
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("Cannot restore game input without a player controller."));
+	}
 	
 	bIsInventoryOpen = false;
 }

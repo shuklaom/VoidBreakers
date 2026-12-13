@@ -19,8 +19,6 @@ class VOIDBREAKERS_API ABaseCharacter : public ACharacter
 public:
 	ABaseCharacter();
 
-	virtual void Tick(float DeltaTime) override;
-
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 protected:

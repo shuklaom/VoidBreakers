@@ -22,8 +22,6 @@ class VOIDBREAKERS_API ABasePlayerCharacter : public ABaseCharacter
 public:
 	ABasePlayerCharacter();
 
-	virtual void Tick(float DeltaTime) override;
-
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Input")

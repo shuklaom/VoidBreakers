@@ -23,8 +23,6 @@ class VOIDBREAKERS_API UHealthComponent : public UActorComponent
 public:	
 	UHealthComponent();
 	
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
-
 	UFUNCTION(BlueprintCallable, Category = "Health")
 	void TakeDamage(float DamageAmount);
 
